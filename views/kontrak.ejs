@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kontrak Sewa</title>
+    <style>
+        body { font-family: 'Helvetica', sans-serif; line-height: 1.6; margin: 40px; }
+        .header { text-align: center; border-bottom: 2px solid black; padding-bottom: 10px; margin-bottom: 20px;}
+        .pasal { margin-top: 20px; font-size: 14px; }
+        .qr-section { margin-top: 40px; text-align: center; }
+        .hash-text { font-family: monospace; font-size: 10px; word-wrap: break-word;}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>SURAT PERJANJIAN SEWA LAPTOP</h2>
+        <p>No. Transaksi: TRX-00<%= data.id_transaksi %> | Tanggal: <%= data.tgl_sewa %></p>
+    </div>
+
+    <p>Yang bertanda tangan di bawah ini:</p>
+    <ul>
+        <li><strong>Nama:</strong> <%= data.nama %></li>
+        <li><strong>NIK:</strong> <%= data.nik %></li>
+        <li><strong>No. HP:</strong> <%= data.no_hp %></li>
+        <li><strong>Alamat:</strong> <%= data.alamat %></li>
+    </ul>
+
+    <p>Sepakat untuk menyewa barang dengan rincian:</p>
+    <ul>
+        <li><strong>Unit Laptop:</strong> <%= data.merk_tipe %></li>
+        <li><strong>Durasi Sewa:</strong> <%= data.durasi %> Hari</li>
+        <li><strong>Total Biaya:</strong> Rp <%= data.total_bayar.toLocaleString('id-ID') %></li>
+    </ul>
+
+    <div class="pasal">
+        <h4>Pasal Ketentuan Hukum:</h4>
+        <p>1. Penyewa wajib menjaga keamanan dan keutuhan unit laptop yang disewa.<br>
+           2. Keterlambatan pengembalian akan dikenakan denda sesuai tarif harian.<br>
+           3. Kerusakan fisik maupun hardware menjadi tanggung jawab penuh penyewa.</p>
+    </div>
+
+    <% if (hash) { %>
+    <div class="qr-section">
+        <p>Dokumen ini ditandatangani secara digital. Pindai QR untuk verifikasi keaslian.</p>
+        <img src="<%= qrPath %>" width="120" alt="QR Code">
+        <p class="hash-text">SHA-256 Hash Integrity: <br> <%= hash %></p>
+    </div>
+    <% } %>
+</body>
+</html>

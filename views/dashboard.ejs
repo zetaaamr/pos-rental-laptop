@@ -1,0 +1,54 @@
+<% 
+let content = `
+<div class="row mb-4">
+    <div class="col"><h2>Inventaris Laptop</h2></div>
+    ${user.role === 'kasir' ? '<div class="col text-end"><a href="/transaksi" class="btn btn-success">+ Transaksi Baru</a></div>' : ''}
+</div>
+
+<table class="table table-bordered bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th><th>Merk/Tipe</th><th>Harga Sewa/Hari</th><th>Status</th><th>Aksi</th>
+        </tr>
+    </thead>
+    <tbody>
+        ${laptops.map(lap => `
+        <tr>
+            <td>${lap.id_laptop}</td>
+            <td>${lap.merk_tipe}</td>
+            <td>Rp ${lap.harga_sewa.toLocaleString('id-ID')}</td>
+            <td><span class="badge bg-${lap.status === 'Tersedia' ? 'success' : (lap.status === 'Disewa' ? 'warning text-dark' : 'danger')}">${lap.status}</span></td>
+            <td>
+                ${user.role === 'kasir' && lap.status === 'Disewa' ? `<a href="/kembalikan/${lap.id_laptop}" class="btn btn-sm btn-info text-white">Proses Pengembalian</a>` : '-'}
+            </td>
+        </tr>
+        `).join('')}
+    </tbody>
+</table>
+`;
+
+if (user.role === 'admin') {
+    content += `
+    <hr class="my-5">
+    <h2>Laporan Transaksi (Admin Only)</h2>
+    <table class="table table-striped bg-white">
+        <thead>
+            <tr><th>ID Transaksi</th><th>Penyewa</th><th>Unit Laptop</th><th>Tanggal</th><th>Total Bayar</th><th>Kontrak (PDF)</th></tr>
+        </thead>
+        <tbody>
+            ${laporan.map(lap => `
+            <tr>
+                <td>TRX-00${lap.id_transaksi}</td>
+                <td>${lap.nama_penyewa}</td>
+                <td>${lap.merk_tipe}</td>
+                <td>${lap.tgl_sewa}</td>
+                <td>Rp ${lap.total_bayar.toLocaleString('id-ID')}</td>
+                <td>${lap.file_path ? `<a href="/download/${lap.id_transaksi}" class="btn btn-sm btn-primary">Unduh</a>` : '-'}</td>
+            </tr>
+            `).join('')}
+        </tbody>
+    </table>
+    `;
+}
+%>
+<%- include('layout', { body: content }) %>

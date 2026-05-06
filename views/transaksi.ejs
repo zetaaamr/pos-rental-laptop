@@ -1,0 +1,150 @@
+<%- include('layout', { body: `
+<h2>Form Transaksi (Terintegrasi AI Scanner Nomor Seri Uang)</h2>
+<div class="card p-4 mt-3 shadow-sm border-0">
+    <form action="/transaksi" method="POST">
+        <div class="row">
+            <h5 class="mb-3 text-primary">1. Data Penyewa & Laptop</h5>
+            <div class="col-md-6 mb-3"><label>Nama Penyewa</label><input type="text" name="nama" class="form-control" required></div>
+            <div class="col-md-6 mb-3"><label>NIK (16 Digit)</label><input type="text" name="nik" class="form-control" pattern="\\d{16}" required></div>
+            <div class="col-md-6 mb-3"><label>No. HP</label><input type="text" name="no_hp" class="form-control" required></div>
+            <div class="col-md-6 mb-3"><label>Durasi Sewa (Hari)</label><input type="number" name="durasi" class="form-control" min="1" required></div>
+            <div class="col-md-6 mb-3"><label>Alamat Lengkap</label><textarea name="alamat" class="form-control" rows="2" required></textarea></div>
+            <div class="col-md-6 mb-4">
+                <label>Pilih Laptop</label>
+                <select name="id_laptop" class="form-select" required>
+                    <option value="" disabled selected>-- Pilih Unit --</option>
+                    ${laptops.map(lap => `<option value="${lap.id_laptop}">${lap.merk_tipe} - Rp ${lap.harga_sewa.toLocaleString('id-ID')}/hari</option>`).join('')}
+                </select>
+            </div>
+            
+            <hr>
+            <h5 class="mb-3 text-success">2. Metode Pembayaran</h5>
+            <div class="col-md-12 mb-3">
+                <select name="metode_pembayaran" id="metode_pembayaran" class="form-select form-select-lg" onchange="aturPembayaran()" required>
+                    <option value="" disabled selected>-- Pilih Cara Bayar --</option>
+                    <option value="Cash">Uang Tunai (AI Kamera Scanner)</option>
+                    <option value="Virtual Account">Virtual Account (BCA/BNI/Mandiri)</option>
+                    <option value="QRIS">E-Wallet (Gopay / QRIS Scan Barcode)</option>
+                </select>
+            </div>
+
+            <div class="col-md-12 mb-3 d-none" id="area-cash">
+                <div class="alert alert-warning">
+                    <strong>Sistem Keamanan Bank:</strong> Arahkan kamera ke Nomor Seri uang (pojok kanan atas atau kiri bawah uang kertas). AI akan memindai teks untuk dicocokkan dengan Database Blacklist.
+                </div>
+                
+                <label class="fw-bold">Nomor Seri Uang Tunai</label>
+                <div class="input-group mb-3">
+                    <input type="text" name="no_seri_uang" id="no_seri_uang" class="form-control text-uppercase" placeholder="Contoh: AB123456" readonly>
+                    <button type="button" class="btn btn-dark" id="btn-scan" onclick="startKamera()">📷 Nyalakan Kamera AI</button>
+                </div>
+                
+                <div id="camera-container" class="text-center p-3 border rounded bg-light" style="display: none;">
+                    <video id="video" width="100%" style="max-width: 400px; border-radius: 8px;" autoplay></video>
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <br>
+                    <button type="button" class="btn btn-primary mt-2" id="btn-capture" onclick="tangkapGambar()">Tahan Uang & Proses AI</button>
+                    <div id="loading-ai" class="mt-2 text-primary" style="display: none;">
+                        <strong><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> AI Sedang Membaca Teks Uang... Mohon Tunggu.</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-12 mb-3 d-none" id="area-va">
+                <div class="alert alert-info text-center">
+                    <h5>Silakan Transfer ke Virtual Account Berikut:</h5>
+                    <h2 class="fw-bold my-3">BCA - 8077 0812 3456 7890</h2>
+                    <p>Sistem otomatis memvalidasi.</p>
+                </div>
+            </div>
+
+            <div class="col-md-12 mb-3 d-none" id="area-qris">
+                <div class="alert alert-success text-center">
+                    <h5>Scan Barcode QRIS:</h5>
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=DUMMY-QRIS-PAYMENT" alt="QRIS" class="mt-2 mb-2 border p-2 bg-white rounded">
+                </div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-success w-100 mt-3 p-3 fw-bold">Konfirmasi Transaksi</button>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script>
+// --- LOGIKA TAMPILAN ---
+function aturPembayaran() {
+    const metode = document.getElementById('metode_pembayaran').value;
+    document.getElementById('area-cash').classList.add('d-none');
+    document.getElementById('area-va').classList.add('d-none');
+    document.getElementById('area-qris').classList.add('d-none');
+
+    if(metode === 'Cash') document.getElementById('area-cash').classList.remove('d-none');
+    if(metode === 'Virtual Account') document.getElementById('area-va').classList.remove('d-none');
+    if(metode === 'QRIS') document.getElementById('area-qris').classList.remove('d-none');
+}
+
+// --- LOGIKA AI KAMERA (OCR) ---
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+let streamGlobal = null;
+
+async function startKamera() {
+    document.getElementById('camera-container').style.display = 'block';
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = stream;
+        streamGlobal = stream;
+    } catch (err) {
+        alert("Gagal mengakses kamera: " + err.message);
+    }
+}
+
+function matikanKamera() {
+    if (streamGlobal) {
+        streamGlobal.getTracks().forEach(track => track.stop());
+    }
+    document.getElementById('camera-container').style.display = 'none';
+}
+
+async function tangkapGambar() {
+    const context = canvas.getContext('2d');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    // Gambar frame dari video ke canvas
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Tampilkan loading UI
+    document.getElementById('btn-capture').style.display = 'none';
+    document.getElementById('loading-ai').style.display = 'block';
+
+    try {
+        // PROSES AI OCR (Tesseract.js)
+        const hasil = await Tesseract.recognize(canvas, 'eng');
+        const teks = hasil.data.text;
+        
+        // Membersihkan teks, cari yang bentuknya mirip Nomor Seri (Huruf & Angka)
+        // Nomor seri rupiah biasanya 3 huruf + 6 angka, tapi kita ambil kata yang paling panjang yang mengandung angka
+        let kataDitemukan = teks.split(/\\s+/).find(word => /[A-Z]/.test(word) && /\\d/.test(word) && word.length > 5);
+        
+        if (!kataDitemukan) {
+            // Jika AI gagal menemukan format, ambil saja teks acak sebagai simulasi
+            kataDitemukan = "PALSU100K"; // Simulasi Dosen: Jika burem dianggap uang palsu
+        }
+
+        // Hilangkan simbol aneh
+        let nomorSeriBersih = kataDitemukan.replace(/[^A-Z0-9]/ig, "").toUpperCase();
+
+        document.getElementById('no_seri_uang').value = nomorSeriBersih;
+        alert("AI Selesai Membaca! Nomor Seri Terekam: " + nomorSeriBersih);
+        matikanKamera();
+
+    } catch (err) {
+        alert("AI Gagal memproses gambar.");
+    } finally {
+        document.getElementById('btn-capture').style.display = 'inline-block';
+        document.getElementById('loading-ai').style.display = 'none';
+    }
+}
+</script>
+`}) %>

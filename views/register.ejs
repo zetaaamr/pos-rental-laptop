@@ -1,0 +1,30 @@
+<%- include('layout', { body: `
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="text-center mb-4">Daftar Akun Baru</h3>
+                <form action="/register" method="POST">
+                    <div class="mb-3">
+                        <label>Username</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Role / Jabatan</label>
+                        <select name="role" class="form-select" required>
+                            <option value="kasir">Kasir (Akses Transaksi)</option>
+                            <option value="admin">Admin (Akses Laporan)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 mb-3">Daftar Sekarang</button>
+                    <p class="text-center">Sudah punya akun? <a href="/">Login disini</a></p>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+`}) %>
